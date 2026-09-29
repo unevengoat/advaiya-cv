@@ -9,8 +9,10 @@ from reportlab.lib.colors import HexColor
 from reportlab.lib.units import mm
 from reportlab.platypus import (
     BaseDocTemplate, PageTemplate, Frame, Paragraph, Spacer,
-    Table, TableStyle, HRFlowable, KeepTogether,
+    Table, TableStyle, HRFlowable, KeepTogether, Image as RLImage,
 )
+import os
+import qrcode
 
 BASE_URL = "https://advaiya-cv.onrender.com"
 PDF_EN_URL = BASE_URL + "/pdfs/Advaiya-Bahl-CV-EN.pdf"
@@ -30,6 +32,18 @@ EMAIL = "advaiyabahl@gmail.com"
 LINKEDIN = "https://linkedin.com/in/advaiyabahl/"
 LINKEDIN_SHORT = "linkedin.com/in/advaiyabahl"
 DISPLAY_URL = "advaiya-cv.onrender.com"  # printed in full so paper copies can be typed in
+CARD_PDF = "pdfs/Advaiya-Bahl-Card.pdf"
+
+
+def make_qr(url):
+    """Render the website URL as a QR PNG; returns the temp file path."""
+    import tempfile
+    qr = qrcode.QRCode(border=1, box_size=20)
+    qr.add_data(url)
+    qr.make(fit=True)
+    path = os.path.join(tempfile.gettempdir(), "advaiya-qr.png")
+    qr.make_image(fill_color="#16202e", back_color="white").save(path)
+    return path
 
 EN = {
     "location": "Gothenburg, Sweden",
@@ -158,11 +172,11 @@ def build_pdf(data, is_english, out_path):
     margin = 30
     doc = BaseDocTemplate(out_path, pagesize=A4,
                           leftMargin=margin, rightMargin=margin,
-                          topMargin=26, bottomMargin=26,
+                          topMargin=22, bottomMargin=22,
                           title="Advaiya Bahl \u2014 CV (%s)" % ("English" if is_english else "Svenska"),
                           author="Advaiya Bahl")
     W = A4[0] - 2 * margin
-    frame = Frame(margin, 26, W, A4[1] - 52, id="f")
+    frame = Frame(margin, 22, W, A4[1] - 44, id="f")
     doc.addPageTemplates([PageTemplate(id="p", frames=[frame])])
 
     s_nav = ParagraphStyle("nav", fontName="Helvetica", fontSize=7, leading=9,
@@ -207,7 +221,7 @@ def build_pdf(data, is_english, out_path):
             link(data["self_url"], "<b>EN</b>" if is_english else "EN"),
             link(data["other_url"], "SV" if is_english else "<b>SV</b>"),
         ), s_nav))
-    story.append(HRFlowable(width="100%", thickness=0.6, color=INK, spaceAfter=6))
+    story.append(HRFlowable(width="100%", thickness=0.6, color=INK, spaceAfter=5))
 
     story.append(Paragraph("Advaiya Bahl", s_h1))
     story.append(Paragraph(data["location"], s_loc))
@@ -224,23 +238,28 @@ def build_pdf(data, is_english, out_path):
     else:
         iline = ("Det finns \u00e4ven en interaktiv version av detta CV som jag har byggt: %s"
                  % link(BASE_URL, "<b>" + DISPLAY_URL + "</b>"))
-    story.append(Spacer(1, 4))
-    ibox = Table([[Paragraph(iline, s_iline)]], colWidths=[W])
+    story.append(Spacer(1, 3))
+    qr_size = 42
+    ibox = Table([[Paragraph(iline, s_iline),
+                   RLImage(make_qr(BASE_URL), width=qr_size, height=qr_size)]],
+                 colWidths=[W - qr_size - 10, qr_size + 10])
     ibox.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, -1), WASH),
         ("BOX", (0, 0), (-1, -1), 0.6, ACCENT),
-        ("INNERPADDING", (0, 0), (-1, -1), 4),
-        ("TOPPADDING", (0, 0), (-1, -1), 3),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (0, 0), 5),
+        ("RIGHTPADDING", (-1, 0), (-1, 0), 5),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
     ]))
     story.append(ibox)
-    story.append(Spacer(1, 6))
+    story.append(Spacer(1, 5))
 
     def section(title, flowables):
         story.append(Paragraph(title.upper(), s_h2))
         story.append(HRFlowable(width="100%", thickness=0.5, color=LINE, spaceAfter=3))
         story.extend(flowables)
-        story.append(Spacer(1, 4))
+        story.append(Spacer(1, 3))
 
     section(data["profile_h"], [Paragraph(data["profile"], s_body)])
 
@@ -275,7 +294,7 @@ def build_pdf(data, is_english, out_path):
             exp.append(p)
         if job.get("note"):
             exp.append(Paragraph(job["note"], s_note))
-        exp.append(Spacer(1, 2))
+        exp.append(Spacer(1, 1.5))
     section(data["exp_h"], exp)
 
     cols = []
@@ -317,8 +336,53 @@ def build_pdf(data, is_english, out_path):
     print("wrote", out_path)
 
 
+def build_card(out_path):
+    """Single business card, 85 x 55 mm landscape, with QR to the website."""
+    CW, CH = 85 * mm, 55 * mm
+    m = 5 * mm
+    doc = BaseDocTemplate(out_path, pagesize=(CW, CH),
+                          leftMargin=m, rightMargin=m, topMargin=m, bottomMargin=m,
+                          title="Advaiya Bahl \u2014 Contact Card", author="Advaiya Bahl")
+    W = CW - 2 * m
+    frame = Frame(m, m, W, CH - 2 * m, id="f")
+    doc.addPageTemplates([PageTemplate(id="p", frames=[frame])])
+
+    s_name = ParagraphStyle("cname", fontName="Helvetica-Bold", fontSize=13, leading=14,
+                            textColor=INK, spaceAfter=1)
+    s_role = ParagraphStyle("crole", fontName="Helvetica", fontSize=7, leading=8.5,
+                            textColor=MUTED, spaceAfter=4)
+    s_line = ParagraphStyle("cline", fontName="Helvetica", fontSize=6.8, leading=8.5,
+                            textColor=SOFT, spaceAfter=0.5)
+    qr_mm = 27 * mm
+    info = [
+        Paragraph("Advaiya Bahl", s_name),
+        Paragraph("Economics Student \u00b7 Kitas Gymnasium", s_role),
+        Paragraph("Gothenburg, Sweden", s_line),
+        Paragraph('<a href="tel:+46769502461" color="#33415a">%s</a>' % PHONE, s_line),
+        Paragraph('<a href="mailto:%s" color="#0e6b6b">%s</a>' % (EMAIL, EMAIL), s_line),
+        Paragraph('<a href="%s" color="#0e6b6b">%s</a>' % (LINKEDIN, LINKEDIN_SHORT), s_line),
+        Paragraph('<a href="%s" color="#0e6b6b">%s</a>' % (BASE_URL, DISPLAY_URL), s_line),
+    ]
+    card = Table([[Paragraph("", s_line), info,
+                   RLImage(make_qr(BASE_URL), width=qr_mm, height=qr_mm)]],
+                 colWidths=[2.2 * mm, W - qr_mm - 2.2 * mm - 4 * mm, qr_mm + 4 * mm])
+    card.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (0, 0), ACCENT),
+        ("LEFTPADDING", (0, 0), (0, 0), 0),
+        ("RIGHTPADDING", (0, 0), (0, 0), 0),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (1, 0), (1, 0), 4 * mm),
+        ("LEFTPADDING", (2, 0), (2, 0), 0),
+        ("RIGHTPADDING", (2, 0), (2, 0), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 2 * mm),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 2 * mm),
+    ]))
+    doc.build([card])
+    print("wrote", out_path)
+
+
 if __name__ == "__main__":
-    import os
     os.makedirs("pdfs", exist_ok=True)
     build_pdf(EN, True, "pdfs/Advaiya-Bahl-CV-EN.pdf")
     build_pdf(SV, False, "pdfs/Advaiya-Bahl-CV-SV.pdf")
+    build_card(CARD_PDF)
