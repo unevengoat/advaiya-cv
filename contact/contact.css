@@ -6,9 +6,7 @@
 :root {
   --ink: #16202e;
   --ink-soft: #33415a;
-  --muted: #5b6b7f;
   --line: #dfe5ec;
-  --paper: #ffffff;
   --wash: #f4f6f9;
   --accent: #0e6b6b;
   --accent-ink: #0a4f4f;
@@ -17,7 +15,7 @@
   --warn-wash: #fbeee7;
   --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-display: Georgia, "Times New Roman", serif;
-  --email-size: clamp(1.25rem, 7.3vw, 5.5rem);
+  --email-size: clamp(1.25rem, 7.3vw, 5.3rem);
   --phone-size: clamp(1.4rem, 2.4vw + .7rem, 2.05rem);
 }
 
@@ -205,6 +203,11 @@ body {
   white-space: nowrap;
 }
 
+/* ---------- Smaller than 320px: scale the email so the brackets still match ---------- */
+@media (max-width: 319px) {
+  :root { --email-size: clamp(1rem, 6.6vw, 1.3rem); }
+}
+
 /* ---------- Very narrow phones: stack the two notes, tighten spacing ---------- */
 @media (max-width: 345px) {
   .page { padding-top: 10px; padding-bottom: 10px; }
@@ -247,7 +250,7 @@ body {
 }
 
 /* ---------- Short landscape screens: keep it on one screen ---------- */
-@media (max-height: 560px) and (min-width: 760px) {
+@media (max-height: 560px) and (orientation: landscape) {
   .page { justify-content: center; padding-top: 10px; padding-bottom: 10px; }
   .masthead { display: none; }
   .title { margin-bottom: 6px; font-size: 1.3rem; }
@@ -263,8 +266,30 @@ body {
   .measure--email { margin-top: 7px; height: 10px; }
   .ann--email { margin-top: 4px; }
   .ann--email .note { margin-top: 3px; font-size: .82rem; }
-  .phone { margin-top: 10px; padding-top: 8px; }
+  .phone { margin-top: 10px; padding-top: 8px; gap: 10px; }
   .phone-number, .measure--phone { font-size: 1.4rem; }
   .measure--phone { margin-top: 4px; height: 8px; }
   .phone-main .labels { margin-top: 3px; }
+}
+
+/* Very short landscape (small phones on their side): tighter still */
+@media (max-height: 380px) and (orientation: landscape) {
+  .page { padding-top: 6px; padding-bottom: 6px; }
+  .title { margin-bottom: 3px; font-size: 1.1rem; }
+  .email, .measure { font-size: clamp(1.1rem, min(6vw, 9vh), 5.5rem); }
+  .note { font-size: .68rem; line-height: 1.32; }
+  .label { font-size: .56rem; padding-top: 1px; }
+  .ann--prefix { margin-bottom: 2px; }
+  .ann--prefix .labels { margin-top: 2px; }
+  .measure--prefix { height: 6px; }
+  .measure--local { margin-top: 3px; height: 6px; }
+  .ann--local { margin-top: 3px; gap: 3px 24px; }
+  .ann--local .note { margin-top: 2px; }
+  .measure--email { margin-top: 5px; height: 8px; }
+  .ann--email { margin-top: 3px; }
+  .ann--email .note { margin-top: 2px; font-size: .74rem; }
+  .phone { margin-top: 7px; padding-top: 6px; gap: 6px; }
+  .phone-number, .measure--phone { font-size: 1.2rem; }
+  .measure--phone { height: 6px; margin-top: 3px; }
+  .phone-main .labels { margin-top: 2px; }
 }
